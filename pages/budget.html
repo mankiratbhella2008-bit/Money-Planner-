@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PocketMoney — Budgets</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .budget-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* Budget Cards */
+    .budget-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .budget-card:hover {
+      border-color: var(--border2);
+      transform: translateY(-3px);
+      box-shadow: 0 16px 44px rgba(0,0,0,0.3);
+    }
+
+    .budget-card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .budget-cat-info {
+      display: flex; align-items: center; gap: 12px;
+    }
+
+    .budget-cat-icon {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      background: var(--bg3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .budget-cat-name {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      text-transform: capitalize;
+      letter-spacing: -0.2px;
+    }
+
+    .budget-cat-month {
+      font-size: 12px;
+      color: var(--text3);
+      margin-top: 2px;
+    }
+
+    .budget-pct-badge {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .budget-progress-track {
+      height: 10px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 100px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .budget-progress-fill {
+      height: 100%;
+      border-radius: 100px;
+      transition: width 1s cubic-bezier(0.34,1.56,0.64,1);
+      position: relative;
+    }
+
+    .budget-progress-fill.good     { background: linear-gradient(90deg, #00b88f, var(--accent3)); }
+    .budget-progress-fill.moderate { background: linear-gradient(90deg, #4f8cff, #7c5cfc); }
+    .budget-progress-fill.warning  { background: linear-gradient(90deg, #f59e0b, var(--accent5)); }
+    .budget-progress-fill.exceeded { background: linear-gradient(90deg, #e85555, var(--accent4)); }
+
+    .budget-progress-fill::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      animation: shimmer 2s linear infinite;
+      background-size: 200% 100%;
+    }
+
+    .budget-amounts {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .budget-spent { font-size: 13.5px; font-weight: 500; }
+    .budget-spent.good     { color: var(--accent3); }
+    .budget-spent.moderate { color: var(--accent); }
+    .budget-spent.warning  { color: var(--accent5); }
+    .budget-spent.exceeded { color: var(--accent4); }
+
+    .budget-limit { font-size: 12.5px; color: var(--text3); }
+
+    .budget-remaining {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 100px;
+      margin-top: 10px;
+      display: inline-block;
+    }
+
+    .budget-remaining.good     { background: rgba(0,212,170,0.1); color: var(--accent3); }
+    .budget-remaining.moderate { background: rgba(79,140,255,0.1); color: var(--accent); }
+    .budget-remaining.warning  { background: rgba(255,209,102,0.1); color: var(--accent5); }
+    .budget-remaining.exceeded { background: rgba(255,107,107,0.1); color: var(--accent4); }
+
+    .budget-card-actions {
+      display: flex; gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* Add budget form inline */
+    .add-budget-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      margin-bottom: 20px;
+    }
+
+    .add-budget-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 20px;
+    }
+
+    .budget-cat-selector {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .bcat-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      padding: 12px 6px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .bcat-btn:hover {
+      background: var(--card2);
+      border-color: var(--border2);
+      transform: translateY(-2px);
+    }
+
+    .bcat-btn.active {
+      background: rgba(79,140,255,0.1);
+      border-color: rgba(79,140,255,0.3);
+    }
+
+    .bcat-btn .bi { font-size: 18px; }
+    .bcat-btn .bn {
+      font-size: 10px;
+      font-family: var(--font-ui);
+      font-weight: 600;
+      color: var(--text2);
+      text-transform: capitalize;
+    }
+
+    /* Side panel */
+    .budget-side { display: flex; flex-direction: column; gap: 18px; }
+
+    .overview-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+
+    .overview-title {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .overview-stat {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .overview-stat:last-child { border-bottom: none; }
+    .overview-stat-label { font-size: 13px; color: var(--text2); display: flex; align-items: center; gap: 8px; }
+    .overview-stat-val { font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+
+    .tips-card {
+      background: linear-gradient(135deg, rgba(79,140,255,0.08), rgba(124,92,252,0.06));
+      border: 1px solid rgba(79,140,255,0.15);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+    }
+
+    .tips-title {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .tip { display: flex; gap: 10px; font-size: 13px; color: var(--text2); margin-bottom: 10px; line-height: 1.5; }
+    .tip:last-child { margin-bottom: 0; }
+
+    .no-budgets {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--text3);
+    }
+
+    .no-budgets-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+
+    @media (max-width: 900px) {
+      .budget-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nav-brand" href="../index.html">
+    <div class="nav-brand-icon">💸</div>
+    <span class="nav-brand-name">MONEY PLANNER</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html"><span class="nav-icon">🏠</span><span>Home</span></a></li>
+    <li><a href="savings.html"><span class="nav-icon">🏦</span><span>Savings</span></a></li>
+    <li><a href="budget.html"><span class="nav-icon">🎯</span><span>Budget</span></a></li>
+    <li><a href="recurring.html"><span class="nav-icon">🔄</span><span>Recurring</span></a></li>
+    <li><a href="report.html"><span class="nav-icon">📊</span><span>Report</span></a></li>
+  </ul>
+</nav>
+
+<div class="page-container">
+  <div class="page-header animate-fadeup">
+    <div class="page-tag">🎯 Budgets</div>
+    <h1 class="page-title">Category <span>Budget Limits</span></h1>
+    <p class="page-subtitle">Set monthly spending caps per category and get alerts when you're close.</p>
+  </div>
+
+  <div class="budget-layout">
+    <div>
+      <!-- Add Budget Form -->
+      <div class="add-budget-section animate-fadeup delay-1">
+        <div class="add-budget-title">➕ Set a Budget</div>
+        <div class="budget-cat-selector" id="budgetCatGrid"></div>
+        <div class="grid-2" style="gap:16px;margin-bottom:16px">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Monthly Limit (₹)</label>
+            <div class="form-control-icon">
+              <span class="icon">💰</span>
+              <input type="number" class="form-control" id="budgetAmount" placeholder="e.g. 5000" min="1">
+            </div>
+          </div>
+          <div style="display:flex;align-items:flex-end">
+            <button class="btn btn-primary" style="width:100%;height:48px" onclick="saveBudget()">💾 Save Budget</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Budget Cards -->
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:4px" id="budgetList" class="animate-fadeup delay-2"></div>
+    </div>
+
+    <!-- Side Panel -->
+    <div class="budget-side animate-fadeup delay-2">
+      <div class="overview-card">
+        <div class="overview-title">📊 This Month</div>
+        <div id="overviewStats"></div>
+      </div>
+
+      <div class="tips-card">
+        <div class="tips-title">💡 Budget Tips</div>
+        <div class="tip"><span>📐</span>Try the 50/30/20 rule — 50% needs, 30% wants, 20% savings.</div>
+        <div class="tip"><span>⚠️</span>You'll get a warning at 80% of any budget limit.</div>
+        <div class="tip"><span>🔄</span>Reset happens automatically on the 1st of every month.</div>
+        <div class="tip"><span>🎯</span>Start with your biggest spending category first.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="../js/storage.js"></script>
+<script src="../js/app.js"></script>
+<script>
+  const expenseCategories = [
+    { key:'food', icon:'🍔', label:'Food' },
+    { key:'transport', icon:'🚌', label:'Transport' },
+    { key:'entertainment', icon:'🎮', label:'Fun' },
+    { key:'shopping', icon:'🛍️', label:'Shopping' },
+    { key:'health', icon:'💊', label:'Health' },
+    { key:'education', icon:'📚', label:'Study' },
+    { key:'bills', icon:'⚡', label:'Bills' },
+    { key:'other', icon:'📦', label:'Other' },
+  ];
+
+  let selectedBudgetCat = 'food';
+
+  function renderCatSelector() {
+    const grid = document.getElementById('budgetCatGrid');
+    grid.innerHTML = expenseCategories.map(c => `
+      <div class="bcat-btn ${c.key === selectedBudgetCat ? 'active' : ''}"
+           onclick="selectBudgetCat(this,'${c.key}')">
+        <span class="bi">${c.icon}</span>
+        <span class="bn">${c.label}</span>
+      </div>
+    `).join('');
+  }
+
+  function selectBudgetCat(el, key) {
+    document.querySelectorAll('.bcat-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    selectedBudgetCat = key;
+    // Pre-fill existing budget
+    const budgets = Storage.getBudgets();
+    document.getElementById('budgetAmount').value = budgets[selectedBudgetCat] || '';
+  }
+
+  function saveBudget() {
+    const amount = parseFloat(document.getElementById('budgetAmount').value);
+    Storage.setBudget(selectedBudgetCat, amount);
+    renderBudgets();
+    renderOverview();
+    App.toast(amount > 0 ? `Budget set: ₹${amount.toLocaleString('en-IN')}/month for ${selectedBudgetCat}` : `Budget removed for ${selectedBudgetCat}`, 'success');
+    document.getElementById('budgetAmount').value = '';
+  }
+
+  function deleteBudget(cat) {
+    Storage.setBudget(cat, 0);
+    renderBudgets();
+    renderOverview();
+    App.toast(`Budget removed for ${cat}`, 'info');
+  }
+
+  function renderBudgets() {
+    const status = Storage.getBudgetStatus();
+    const list = document.getElementById('budgetList');
+    const entries = Object.entries(status);
+
+    if (entries.length === 0) {
+      list.innerHTML = `<div class="no-budgets">
+        <div class="no-budgets-icon">🎯</div>
+        <div style="font-family:var(--font-display);font-size:18px;font-weight:600;color:var(--text2);margin-bottom:6px">No budgets set yet</div>
+        <div style="font-size:13px">Pick a category above and set your monthly limit</div>
+      </div>`;
+      return;
+    }
+
+    list.innerHTML = entries.map(([cat, s]) => {
+      const catInfo = expenseCategories.find(c => c.key === cat) || { icon: '📦', label: cat };
+      const remaining = s.limit - s.used;
+      const overBy = s.used - s.limit;
+      return `
+      <div class="budget-card">
+        <div class="budget-card-header">
+          <div class="budget-cat-info">
+            <div class="budget-cat-icon">${catInfo.icon}</div>
+            <div>
+              <div class="budget-cat-name">${catInfo.label}</div>
+              <div class="budget-cat-month">${new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</div>
+            </div>
+          </div>
+          <div class="budget-pct-badge" style="color:${s.level==='exceeded'?'var(--accent4)':s.level==='warning'?'var(--accent5)':s.level==='moderate'?'var(--accent)':'var(--accent3)'}">${s.pct}%</div>
+        </div>
+
+        <div class="budget-progress-track">
+          <div class="budget-progress-fill ${s.level}" style="width:${s.pct}%"></div>
+        </div>
+
+        <div class="budget-amounts">
+          <span class="budget-spent ${s.level}">${App.formatCurrency(s.used)} spent</span>
+          <span class="budget-limit">of ${App.formatCurrency(s.limit)}</span>
+        </div>
+
+        <div>
+          <span class="budget-remaining ${s.level}">
+            ${s.level === 'exceeded'
+              ? `🚨 Over by ${App.formatCurrency(overBy)}`
+              : `✅ ${App.formatCurrency(remaining)} remaining`}
+          </span>
+        </div>
+
+        <div class="budget-card-actions">
+          <button class="btn btn-outline btn-sm" onclick="editBudget('${cat}',${s.limit})">✏️ Edit</button>
+          <button class="btn btn-outline btn-sm" style="color:var(--accent4)" onclick="deleteBudget('${cat}')">🗑️ Remove</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function editBudget(cat, current) {
+    selectBudgetCat(document.querySelector(`.bcat-btn[onclick*="'${cat}'"]`) || { classList: { add: () => {}, remove: () => {} } }, cat);
+    document.querySelectorAll('.bcat-btn').forEach(b => {
+      if (b.getAttribute('onclick').includes(`'${cat}'`)) b.classList.add('active');
+      else b.classList.remove('active');
+    });
+    selectedBudgetCat = cat;
+    document.getElementById('budgetAmount').value = current;
+    document.getElementById('budgetAmount').focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderOverview() {
+    const now = new Date();
+    const totalBudget = Object.values(Storage.getBudgets()).reduce((s, v) => s + v, 0);
+    const status = Storage.getBudgetStatus();
+    const totalSpent = Object.values(status).reduce((s, v) => s + v.used, 0);
+    const exceeded = Object.values(status).filter(s => s.level === 'exceeded').length;
+    const warning = Object.values(status).filter(s => s.level === 'warning').length;
+    const monthExpense = Storage.getMonthlyExpenses(now.getFullYear(), now.getMonth());
+
+    document.getElementById('overviewStats').innerHTML = `
+      <div class="overview-stat">
+        <span class="overview-stat-label">📅 Month</span>
+        <span class="overview-stat-val">${now.toLocaleDateString('en-IN',{month:'short',year:'numeric'})}</span>
+      </div>
+      <div class="overview-stat">
+        <span class="overview-stat-label">🎯 Total Budget</span>
+        <span class="overview-stat-val" style="color:var(--accent)">${App.formatCurrency(totalBudget)}</span>
+      </div>
+      <div class="overview-stat">
+        <span class="overview-stat-label">💸 Budgeted Spent</span>
+        <span class="overview-stat-val" style="color:var(--accent4)">${App.formatCurrency(totalSpent)}</span>
+      </div>
+      <div class="overview-stat">
+        <span class="overview-stat-label">📊 All Expenses</span>
+        <span class="overview-stat-val">${App.formatCurrency(monthExpense)}</span>
+      </div>
+      <div class="overview-stat">
+        <span class="overview-stat-label">🚨 Exceeded</span>
+        <span class="overview-stat-val" style="color:${exceeded>0?'var(--accent4)':'var(--accent3)'}">${exceeded} categor${exceeded===1?'y':'ies'}</span>
+      </div>
+      <div class="overview-stat">
+        <span class="overview-stat-label">⚠️ Near Limit</span>
+        <span class="overview-stat-val" style="color:${warning>0?'var(--accent5)':'var(--accent3)'}">${warning} categor${warning===1?'y':'ies'}</span>
+      </div>
+    `;
+  }
+
+  renderCatSelector();
+  renderBudgets();
+  renderOverview();
+</script>
+</body>
+</html>

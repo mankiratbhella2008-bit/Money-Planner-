@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PocketMoney — Monthly Report</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .report-header-row {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .month-nav {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 18px;
+    }
+
+    .month-nav-btn {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      cursor: pointer;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      transition: var(--transition);
+    }
+
+    .month-nav-btn:hover {
+      background: var(--card2);
+      border-color: var(--border2);
+      color: var(--text);
+    }
+
+    .month-nav-label {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      min-width: 160px;
+      text-align: center;
+    }
+
+    /* Stats Row */
+    .report-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    /* Chart Section */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+
+    .chart-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      transition: var(--transition);
+    }
+
+    .chart-section:hover {
+      border-color: var(--border2);
+    }
+
+    .chart-section-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      margin-bottom: 20px;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* Bar Chart */
+    .bar-group {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 160px;
+      padding-bottom: 24px;
+      position: relative;
+    }
+
+    .bar-group::after {
+      content: '';
+      position: absolute;
+      bottom: 24px; left: 0; right: 0;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .month-bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .bar-pair {
+      width: 100%;
+      display: flex;
+      gap: 2px;
+      align-items: flex-end;
+    }
+
+    .mb {
+      flex: 1;
+      border-radius: 3px 3px 0 0;
+      transition: height 0.9s cubic-bezier(0.34,1.56,0.64,1);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .mb:hover { filter: brightness(1.25); }
+    .mb:hover::after {
+      content: attr(title);
+      position: absolute;
+      bottom: 100%; left: 50%;
+      transform: translateX(-50%);
+      background: var(--card2);
+      border: 1px solid var(--border2);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .mb.inc { background: linear-gradient(180deg, var(--accent3), rgba(0,212,170,0.4)); }
+    .mb.exp { background: linear-gradient(180deg, var(--accent4), rgba(255,107,107,0.4)); }
+    .mb.sav { background: linear-gradient(180deg, var(--accent), rgba(79,140,255,0.4)); }
+
+    .bar-month-label {
+      font-size: 10px;
+      font-family: var(--font-ui);
+      font-weight: 600;
+      color: var(--text3);
+      letter-spacing: 0.3px;
+    }
+
+    /* Donut */
+    .donut-section { display: flex; gap: 24px; align-items: center; }
+
+    .donut-canvas-lg {
+      width: 130px; height: 130px;
+      flex-shrink: 0;
+    }
+
+    .donut-legend-lg { flex: 1; }
+
+    .dleg-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .dleg-item:last-child { border-bottom: none; }
+    .dleg-item:hover { opacity: 0.8; }
+
+    .dleg-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dleg-cat { font-size: 13px; color: var(--text2); flex: 1; text-transform: capitalize; }
+    .dleg-amt { font-family: var(--font-display); font-size: 14px; font-weight: 600; }
+    .dleg-pct { font-size: 11.5px; color: var(--text3); font-family: var(--font-ui); font-weight: 600; min-width: 34px; text-align: right; }
+
+    /* Insights */
+    .insights-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      margin-bottom: 28px;
+    }
+
+    .insights-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 20px;
+    }
+
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .insight-card {
+      padding: 18px;
+      border-radius: var(--radius);
+      border: 1px solid;
+      transition: var(--transition);
+      cursor: default;
+    }
+
+    .insight-card:hover { transform: translateY(-3px); }
+
+    .insight-card.green  { background: rgba(0,212,170,0.06); border-color: rgba(0,212,170,0.18); }
+    .insight-card.red    { background: rgba(255,107,107,0.06); border-color: rgba(255,107,107,0.18); }
+    .insight-card.blue   { background: rgba(79,140,255,0.06); border-color: rgba(79,140,255,0.18); }
+    .insight-card.yellow { background: rgba(255,209,102,0.06); border-color: rgba(255,209,102,0.18); }
+    .insight-card.purple { background: rgba(124,92,252,0.06); border-color: rgba(124,92,252,0.18); }
+
+    .insight-icon { font-size: 26px; margin-bottom: 10px; }
+    .insight-label {
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .insight-card.green  .insight-label { color: var(--accent3); }
+    .insight-card.red    .insight-label { color: var(--accent4); }
+    .insight-card.blue   .insight-label { color: var(--accent); }
+    .insight-card.yellow .insight-label { color: var(--accent5); }
+    .insight-card.purple .insight-label { color: var(--accent2); }
+
+    .insight-value {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 4px;
+    }
+
+    .insight-sub { font-size: 12px; color: var(--text3); line-height: 1.4; }
+
+    /* Top transactions */
+    .top-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+
+    .top-list-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+    }
+
+    .top-list-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .top-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      transition: var(--transition);
+    }
+
+    .top-item:last-child { border-bottom: none; }
+    .top-item:hover { padding-left: 4px; }
+
+    .top-rank {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text3);
+      width: 28px;
+      flex-shrink: 0;
+    }
+
+    .top-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: var(--bg3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .top-name { font-size: 13.5px; font-weight: 500; flex: 1; }
+    .top-date { font-size: 11px; color: var(--text3); margin-top: 2px; }
+    .top-amt { font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+
+    @media (max-width: 900px) {
+      .charts-row, .top-section { grid-template-columns: 1fr; }
+      .report-stats { grid-template-columns: repeat(2,1fr); }
+      .insights-grid { grid-template-columns: repeat(2,1fr); }
+    }
+
+    @media (max-width: 480px) {
+      .insights-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nav-brand" href="../index.html">
+    <div class="nav-brand-icon">💸</div>
+    <span class="nav-brand-name">MONEY PLANNER</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html"><span class="nav-icon">🏠</span><span>Home</span></a></li>
+    <li><a href="savings.html"><span class="nav-icon">🏦</span><span>Savings</span></a></li>
+    <li><a href="budget.html"><span class="nav-icon">🎯</span><span>Budget</span></a></li>
+    <li><a href="recurring.html"><span class="nav-icon">🔄</span><span>Recurring</span></a></li>
+    <li><a href="report.html"><span class="nav-icon">📊</span><span>Report</span></a></li>
+  </ul>
+</nav>
+
+<div class="page-container">
+  <div class="page-header animate-fadeup">
+    <div class="page-tag">📊 Report</div>
+    <h1 class="page-title">Monthly <span>Summary Report</span></h1>
+    <p class="page-subtitle">Deep insights into your monthly income, spending, and savings trends.</p>
+  </div>
+
+  <!-- Month Navigator -->
+  <div class="report-header-row animate-fadeup delay-1">
+    <div class="month-nav">
+      <button class="month-nav-btn" onclick="changeMonth(-1)">‹</button>
+      <div class="month-nav-label" id="monthLabel"></div>
+      <button class="month-nav-btn" onclick="changeMonth(1)" id="nextMonthBtn">›</button>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-outline btn-sm" onclick="exportReport()">⬇️ Export CSV</button>
+      <button class="btn btn-primary btn-sm" onclick="printReport()">🖨️ Print Report</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="report-stats animate-fadeup delay-2" id="reportStats"></div>
+
+  <!-- Charts -->
+  <div class="charts-row animate-fadeup delay-3">
+    <div class="chart-section">
+      <div class="chart-section-title">📈 6-Month Trend</div>
+      <div class="bar-group" id="trendChart"></div>
+      <div style="display:flex;gap:16px;margin-top:8px">
+        <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3)"><span style="width:10px;height:10px;border-radius:2px;background:var(--accent3);display:inline-block"></span>Income</span>
+        <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3)"><span style="width:10px;height:10px;border-radius:2px;background:var(--accent4);display:inline-block"></span>Expense</span>
+        <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3)"><span style="width:10px;height:10px;border-radius:2px;background:var(--accent);display:inline-block"></span>Savings</span>
+      </div>
+    </div>
+    <div class="chart-section">
+      <div class="chart-section-title">🍩 Spending by Category</div>
+      <div class="donut-section">
+        <canvas id="reportDonut" class="donut-canvas-lg" width="130" height="130"></canvas>
+        <div class="donut-legend-lg" id="reportLegend"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart Insights -->
+  <div class="insights-section animate-fadeup delay-3">
+    <div class="insights-title">🧠 Smart Insights</div>
+    <div class="insights-grid" id="insightsGrid"></div>
+  </div>
+
+  <!-- Top Transactions -->
+  <div class="top-section animate-fadeup delay-4">
+    <div class="top-list-card">
+      <div class="top-list-title">💸 Top Expenses This Month</div>
+      <div id="topExpenses"></div>
+    </div>
+    <div class="top-list-card">
+      <div class="top-list-title">💰 Top Income This Month</div>
+      <div id="topIncome"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="../js/storage.js"></script>
+<script src="../js/app.js"></script>
+<script>
+  const now = new Date();
+  let viewYear = now.getFullYear();
+  let viewMonth = now.getMonth();
+
+  function changeMonth(dir) {
+    viewMonth += dir;
+    if (viewMonth < 0)  { viewMonth = 11; viewYear--; }
+    if (viewMonth > 11) { viewMonth = 0;  viewYear++; }
+    document.getElementById('nextMonthBtn').disabled =
+      (viewYear === now.getFullYear() && viewMonth >= now.getMonth());
+    render();
+  }
+
+  function render() {
+    const monthStr = new Date(viewYear, viewMonth).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    document.getElementById('monthLabel').textContent = monthStr;
+
+    const income  = Storage.getMonthlyIncome(viewYear, viewMonth);
+    const expense = Storage.getMonthlyExpenses(viewYear, viewMonth);
+    const saving  = Storage.getMonthlySavings(viewYear, viewMonth);
+    const net     = income - expense;
+    const records = Storage.getRecordsForMonth(viewYear, viewMonth);
+
+    // Stats
+    document.getElementById('reportStats').innerHTML = `
+      <div class="stat-card green">
+        <div class="stat-icon green">💰</div>
+        <div class="stat-label">Income</div>
+        <div class="stat-value green">${App.formatCurrency(income)}</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-icon red">💸</div>
+        <div class="stat-label">Expenses</div>
+        <div class="stat-value red">${App.formatCurrency(expense)}</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-icon blue">🏦</div>
+        <div class="stat-label">Savings</div>
+        <div class="stat-value blue">${App.formatCurrency(saving)}</div>
+      </div>
+      <div class="stat-card ${net >= 0 ? 'green' : 'red'}">
+        <div class="stat-icon ${net >= 0 ? 'green' : 'red'}">${net >= 0 ? '📈' : '📉'}</div>
+        <div class="stat-label">Net Balance</div>
+        <div class="stat-value ${net >= 0 ? 'green' : 'red'}">${net < 0 ? '−' : '+'}${App.formatCurrency(net)}</div>
+      </div>
+    `;
+
+    renderTrendChart();
+    renderDonut(viewYear, viewMonth, income, expense, saving);
+    renderInsights(income, expense, saving, net, records);
+    renderTopTransactions(records);
+  }
+
+  function renderTrendChart() {
+    const data = Storage.getLast6MonthsData();
+    const chart = document.getElementById('trendChart');
+    const max = Math.max(...data.map(d => Math.max(d.income, d.expense, d.saving)), 1);
+
+    chart.innerHTML = data.map(d => `
+      <div class="month-bar-col">
+        <div class="bar-pair" style="align-items:flex-end;height:136px">
+          <div class="mb inc" style="height:${Math.max(2, (d.income/max)*130)}px" title="Income: ₹${d.income.toLocaleString('en-IN')}"></div>
+          <div class="mb exp" style="height:${Math.max(2, (d.expense/max)*130)}px" title="Expense: ₹${d.expense.toLocaleString('en-IN')}"></div>
+          <div class="mb sav" style="height:${Math.max(2, (d.saving/max)*130)}px" title="Saving: ₹${d.saving.toLocaleString('en-IN')}"></div>
+        </div>
+        <div class="bar-month-label">${d.label}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderDonut(year, month, income, expense, saving) {
+    const canvas = document.getElementById('reportDonut');
+    const legend = document.getElementById('reportLegend');
+    const ctx = canvas.getContext('2d');
+    const breakdown = Storage.getMonthlyCategoryBreakdown(year, month);
+    const colors = ['#4f8cff','#7c5cfc','#00d4aa','#ff6b6b','#ffd166','#a78bfa','#f472b6','#34d399'];
+    const entries = Object.entries(breakdown);
+    const total = entries.reduce((s,[,v]) => s+v, 0);
+
+    ctx.clearRect(0,0,130,130);
+
+    if (total === 0) {
+      ctx.beginPath(); ctx.arc(65,65,55,0,Math.PI*2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 18; ctx.stroke();
+      legend.innerHTML = `<span style="color:var(--text3);font-size:12px">No expenses this month</span>`;
+      return;
+    }
+
+    let start = -Math.PI/2;
+    entries.forEach(([cat,val],i) => {
+      const slice = (val/total)*Math.PI*2;
+      ctx.beginPath(); ctx.moveTo(65,65);
+      ctx.arc(65,65,58,start,start+slice);
+      ctx.closePath(); ctx.fillStyle = colors[i%colors.length]; ctx.fill();
+      start += slice;
+    });
+    ctx.beginPath(); ctx.arc(65,65,34,0,Math.PI*2);
+    ctx.fillStyle = '#161e38'; ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(App.formatCurrency(total).replace('₹',''), 65, 61);
+    ctx.font = '10px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillText('spent', 65, 76);
+
+    legend.innerHTML = entries.map(([cat,val],i) => `
+      <div class="dleg-item">
+        <div class="dleg-dot" style="background:${colors[i%colors.length]}"></div>
+        <span class="dleg-cat">${cat}</span>
+        <span class="dleg-amt">${App.formatCurrency(val)}</span>
+        <span class="dleg-pct">${Math.round((val/total)*100)}%</span>
+      </div>
+    `).join('');
+  }
+
+  function renderInsights(income, expense, saving, net, records) {
+    const savingRate = income > 0 ? Math.round(((saving + Math.max(0, net)) / income) * 100) : 0;
+    const prevIncome  = Storage.getMonthlyIncome(viewYear, viewMonth-1 < 0 ? viewYear-1 : viewYear, viewMonth-1 < 0 ? 11 : viewMonth-1);
+    const prevExpense = Storage.getMonthlyExpenses(viewYear, viewMonth-1 < 0 ? viewYear-1 : viewYear, viewMonth-1 < 0 ? 11 : viewMonth-1);
+    const expChange = prevExpense > 0 ? Math.round(((expense - prevExpense)/prevExpense)*100) : 0;
+    const breakdown = Storage.getMonthlyCategoryBreakdown(viewYear, viewMonth);
+    const topCat = Object.entries(breakdown).sort((a,b)=>b[1]-a[1])[0];
+    const dailyAvg = expense > 0 ? expense / new Date(viewYear, viewMonth+1, 0).getDate() : 0;
+    const txCount = records.length;
+
+    const insights = [
+      {
+        color: savingRate >= 20 ? 'green' : savingRate >= 10 ? 'blue' : 'red',
+        icon: savingRate >= 20 ? '🏆' : savingRate >= 10 ? '💙' : '⚠️',
+        label: 'Saving Rate',
+        value: savingRate + '%',
+        sub: savingRate >= 20 ? 'Excellent! You hit the 20% goal' : savingRate >= 10 ? 'Good, aim for 20%' : 'Low — try to save more'
+      },
+      {
+        color: expChange <= 0 ? 'green' : expChange > 20 ? 'red' : 'yellow',
+        icon: expChange <= 0 ? '📉' : '📈',
+        label: 'vs Last Month',
+        value: (expChange > 0 ? '+' : '') + expChange + '%',
+        sub: expChange <= 0 ? 'Expenses down from last month' : `Expenses up ₹${Math.abs(expense-prevExpense).toLocaleString('en-IN')} vs last month`
+      },
+      {
+        color: 'blue',
+        icon: '📊',
+        label: 'Daily Average',
+        value: App.formatCurrency(dailyAvg),
+        sub: `${txCount} transactions this month`
+      },
+      {
+        color: 'purple',
+        icon: App.getCategoryIcon(topCat?.[0] || 'other'),
+        label: 'Top Category',
+        value: topCat ? topCat[0] : 'None',
+        sub: topCat ? `${App.formatCurrency(topCat[1])} spent on ${topCat[0]}` : 'No expenses yet'
+      },
+      {
+        color: net >= 0 ? 'green' : 'red',
+        icon: net >= 0 ? '✅' : '❌',
+        label: 'Month Result',
+        value: (net >= 0 ? '+' : '') + App.formatCurrency(net),
+        sub: net >= 0 ? 'You earned more than you spent' : 'You spent more than you earned'
+      },
+      {
+        color: income > 0 ? 'green' : 'yellow',
+        icon: '💰',
+        label: 'Income Entries',
+        value: records.filter(r=>r.type==='income').length + ' entries',
+        sub: income > 0 ? `Total ${App.formatCurrency(income)} received` : 'No income recorded yet'
+      }
+    ];
+
+    document.getElementById('insightsGrid').innerHTML = insights.map(i => `
+      <div class="insight-card ${i.color}">
+        <div class="insight-icon">${i.icon}</div>
+        <div class="insight-label">${i.label}</div>
+        <div class="insight-value">${i.value}</div>
+        <div class="insight-sub">${i.sub}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderTopTransactions(records) {
+    const expenses = records.filter(r=>r.type==='expense').sort((a,b)=>b.amount-a.amount).slice(0,5);
+    const incomes  = records.filter(r=>r.type==='income').sort((a,b)=>b.amount-a.amount).slice(0,5);
+
+    const renderList = (items, type) => items.length === 0
+      ? `<div style="text-align:center;padding:30px;color:var(--text3);font-size:13px">No ${type} this month</div>`
+      : items.map((r,i) => `
+        <div class="top-item">
+          <div class="top-rank">#${i+1}</div>
+          <div class="top-icon">${App.getCategoryIcon(r.category)}</div>
+          <div style="flex:1;min-width:0">
+            <div class="top-name">${r.description || r.category}</div>
+            <div class="top-date">${App.formatDate(r.date)}</div>
+          </div>
+          <div class="top-amt" style="color:${type==='expense'?'var(--accent4)':'var(--accent3)'}">
+            ${type==='expense'?'−':'+'}${App.formatCurrency(r.amount)}
+          </div>
+        </div>`).join('');
+
+    document.getElementById('topExpenses').innerHTML = renderList(expenses, 'expense');
+    document.getElementById('topIncome').innerHTML   = renderList(incomes, 'income');
+  }
+
+  function exportReport() {
+    const records = Storage.getRecordsForMonth(viewYear, viewMonth);
+    if (records.length === 0) { App.toast('No data to export', 'error'); return; }
+    const rows = [['Date','Type','Category','Description','Amount','Note']];
+    records.forEach(r => rows.push([
+      App.formatDate(r.date), r.type, r.category,
+      r.description || '', r.amount, r.note || ''
+    ]));
+    const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `pocketmoney-${viewYear}-${String(viewMonth+1).padStart(2,'0')}.csv`;
+    a.click();
+    App.toast('Report exported as CSV!', 'success');
+  }
+
+  function printReport() {
+    window.print();
+  }
+
+  // Init
+  document.getElementById('nextMonthBtn').disabled =
+    (viewYear === now.getFullYear() && viewMonth >= now.getMonth());
+  render();
+</script>
+</body>
+</html>

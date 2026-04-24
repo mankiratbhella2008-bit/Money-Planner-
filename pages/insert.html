@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PocketMoney — Add Entry</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .insert-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .type-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .type-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 18px 12px;
+      background: var(--bg3);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .type-btn::after {
+      content: '';
+      position: absolute; inset: 0;
+      opacity: 0;
+      transition: var(--transition);
+    }
+
+    .type-btn.income-btn::after  { background: rgba(0,212,170,0.07); }
+    .type-btn.expense-btn::after { background: rgba(255,107,107,0.07); }
+    .type-btn.saving-btn::after  { background: rgba(79,140,255,0.07); }
+
+    .type-btn:hover::after, .type-btn.active::after { opacity: 1; }
+
+    .type-btn:hover, .type-btn.active {
+      transform: translateY(-3px);
+    }
+
+    .type-btn.income-btn:hover,  .type-btn.income-btn.active  { border-color: var(--accent3); }
+    .type-btn.expense-btn:hover, .type-btn.expense-btn.active { border-color: var(--accent4); }
+    .type-btn.saving-btn:hover,  .type-btn.saving-btn.active  { border-color: var(--accent); }
+
+    .type-btn.active { box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+    .type-btn.income-btn.active  { box-shadow: 0 8px 24px rgba(0,212,170,0.2); }
+    .type-btn.expense-btn.active { box-shadow: 0 8px 24px rgba(255,107,107,0.2); }
+    .type-btn.saving-btn.active  { box-shadow: 0 8px 24px rgba(79,140,255,0.2); }
+
+    .type-btn-icon { font-size: 26px; position: relative; z-index: 1; }
+    .type-btn-label {
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text2);
+      position: relative; z-index: 1;
+      transition: var(--transition);
+    }
+
+    .type-btn.income-btn.active  .type-btn-label { color: var(--accent3); }
+    .type-btn.expense-btn.active .type-btn-label { color: var(--accent4); }
+    .type-btn.saving-btn.active  .type-btn-label { color: var(--accent); }
+
+    .amount-input-wrap {
+      position: relative;
+      margin-bottom: 22px;
+    }
+
+    .amount-prefix {
+      position: absolute;
+      left: 18px; top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text3);
+      pointer-events: none;
+      transition: var(--transition);
+    }
+
+    .amount-input-wrap:focus-within .amount-prefix { color: var(--accent); }
+
+    #amountInput {
+      width: 100%;
+      padding: 18px 18px 18px 44px;
+      background: var(--bg3);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      outline: none;
+      transition: var(--transition);
+    }
+
+    #amountInput:focus {
+      border-color: var(--accent);
+      background: var(--card2);
+      box-shadow: 0 0 0 4px rgba(79,140,255,0.1);
+    }
+
+    #amountInput::placeholder {
+      color: var(--text3);
+      font-weight: 400;
+      font-size: 24px;
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .cat-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      padding: 12px 6px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .cat-btn:hover {
+      background: var(--card2);
+      border-color: var(--border2);
+      transform: translateY(-2px);
+    }
+
+    .cat-btn.active {
+      background: rgba(79,140,255,0.1);
+      border-color: rgba(79,140,255,0.35);
+    }
+
+    .cat-btn .cat-icon { font-size: 20px; }
+    .cat-btn .cat-name {
+      font-size: 10.5px;
+      font-family: var(--font-ui);
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      color: var(--text2);
+      text-transform: capitalize;
+    }
+
+    /* Summary panel */
+    .summary-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      position: sticky;
+      top: 88px;
+    }
+
+    .summary-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 24px;
+    }
+
+    .summary-balance {
+      background: var(--bg3);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 24px;
+      border: 1px solid var(--border);
+    }
+
+    .summary-balance-label {
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 6px;
+    }
+
+    .summary-balance-value {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      color: var(--accent);
+    }
+
+    .summary-stats { display: flex; flex-direction: column; gap: 14px; }
+
+    .summary-stat {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+      background: var(--bg3);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .summary-stat-label {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px;
+      color: var(--text2);
+    }
+
+    .summary-stat-value {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    @media (max-width: 900px) {
+      .insert-layout { grid-template-columns: 1fr; }
+      .summary-panel { position: static; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nav-brand" href="../index.html">
+    <div class="nav-brand-icon">💸</div>
+    <span class="nav-brand-name">MONEY PLANNER</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html"><span class="nav-icon">🏠</span><span>Home</span></a></li>
+     <li><a href="savings.html"><span class="nav-icon">🏦</span><span>Savings</span></a></li>
+    <li><a href="records.html"><span class="nav-icon">📋</span><span>Records</span></a></li>
+  </ul>
+</nav>
+
+<div class="page-container">
+  <div class="page-header animate-fadeup">
+    <div class="page-tag">➕ Add Entry</div>
+    <h1 class="page-title">Record a <span>Transaction</span></h1>
+    <p class="page-subtitle">Add income, expenses or savings to track your money flow.</p>
+  </div>
+
+  <div class="insert-layout">
+    <!-- Form -->
+    <div class="animate-fadeup delay-1">
+      <div class="card">
+
+        <!-- Type Selector -->
+        <div class="type-selector">
+          <div class="type-btn income-btn active" data-type="income" onclick="selectType(this)">
+            <span class="type-btn-icon">💰</span>
+            <span class="type-btn-label">Income</span>
+          </div>
+          <div class="type-btn expense-btn" data-type="expense" onclick="selectType(this)">
+            <span class="type-btn-icon">💸</span>
+            <span class="type-btn-label">Expense</span>
+          </div>
+          <div class="type-btn saving-btn" data-type="saving" onclick="selectType(this)">
+            <span class="type-btn-icon">🏦</span>
+            <span class="type-btn-label">Saving</span>
+          </div>
+        </div>
+
+        <!-- Amount -->
+        <div class="form-group">
+          <label class="form-label">Amount</label>
+          <div class="amount-input-wrap">
+            <span class="amount-prefix">₹</span>
+            <input type="number" id="amountInput" placeholder="0.00" min="0" step="0.01" oninput="checkBudget()">
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <div class="form-control-icon">
+            <span class="icon">✏️</span>
+            <input type="text" class="form-control" id="descInput" placeholder="What was this for?">
+          </div>
+        </div>
+
+        <!-- Category -->
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <div class="category-grid" id="categoryGrid"></div>
+        </div>
+
+        <!-- Budget Alert Banner -->
+        <div id="budgetAlert" style="display:none;margin-bottom:18px;padding:14px 16px;border-radius:var(--radius-sm);border:1px solid;font-size:13.5px;line-height:1.5;"></div>
+
+        <!-- Note -->
+        <div class="form-group">
+          <label class="form-label">Note (optional)</label>
+          <div class="form-control-icon">
+            <span class="icon">📝</span>
+            <input type="text" class="form-control" id="noteInput" placeholder="Add a note...">
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-lg" style="width:100%" onclick="submitEntry()">
+          💾 Save Transaction
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary Panel -->
+    <div class="animate-fadeup delay-2">
+      <div class="summary-panel">
+        <div class="summary-title">💼 Wallet Overview</div>
+        <div class="summary-balance">
+          <div class="summary-balance-label">Current Balance</div>
+          <div class="summary-balance-value" id="sideBalance">₹0</div>
+        </div>
+        <div class="summary-stats">
+          <div class="summary-stat">
+            <span class="summary-stat-label"><span>💰</span> Total Income</span>
+            <span class="summary-stat-value" style="color:var(--accent3)" id="sideIncome">₹0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-stat-label"><span>💸</span> Total Spent</span>
+            <span class="summary-stat-value" style="color:var(--accent4)" id="sideExpense">₹0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-stat-label"><span>🏦</span> Total Savings</span>
+            <span class="summary-stat-value" style="color:var(--accent)" id="sideSavings">₹0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-stat-label"><span>📊</span> Entries</span>
+            <span class="summary-stat-value" id="sideCount">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="../js/storage.js"></script>
+<script src="../js/app.js"></script>
+<script>
+  const incomeCategories = [
+    { key:'salary', icon:'💰', label:'Salary' },
+    { key:'freelance', icon:'💻', label:'Freelance' },
+    { key:'gift', icon:'🎁', label:'Gift' },
+    { key:'bonus', icon:'🏆', label:'Bonus' },
+  ];
+  const expenseCategories = [
+    { key:'food', icon:'🍔', label:'Food' },
+    { key:'transport', icon:'🚌', label:'Transport' },
+    { key:'entertainment', icon:'🎮', label:'Fun' },
+    { key:'shopping', icon:'🛍️', label:'Shopping' },
+    { key:'health', icon:'💊', label:'Health' },
+    { key:'education', icon:'📚', label:'Study' },
+    { key:'bills', icon:'⚡', label:'Bills' },
+    { key:'other', icon:'📦', label:'Other' },
+  ];
+  const savingCategories = [
+    { key:'savings', icon:'🏦', label:'Bank' },
+    { key:'investment', icon:'📈', label:'Invest' },
+    { key:'emergency', icon:'🆘', label:'Emergency' },
+    { key:'goal', icon:'🎯', label:'Goal' },
+  ];
+
+  let selectedType = 'income';
+  let selectedCategory = 'salary';
+
+  function getCats(type) {
+    return type === 'income' ? incomeCategories :
+           type === 'expense' ? expenseCategories : savingCategories;
+  }
+
+  function renderCategories(type) {
+    const grid = document.getElementById('categoryGrid');
+    const cats = getCats(type);
+    selectedCategory = cats[0].key;
+    grid.innerHTML = cats.map(c => `
+      <div class="cat-btn ${c.key === selectedCategory ? 'active' : ''}"
+           data-key="${c.key}" onclick="selectCat(this,'${c.key}')">
+        <span class="cat-icon">${c.icon}</span>
+        <span class="cat-name">${c.label}</span>
+      </div>
+    `).join('');
+  }
+
+  function selectType(el) {
+    document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    selectedType = el.dataset.type;
+    renderCategories(selectedType);
+    checkBudget();
+  }
+
+  function selectCat(el, key) {
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    selectedCategory = key;
+    checkBudget();
+  }
+
+  function checkBudget() {
+    const alert = document.getElementById('budgetAlert');
+    const amount = parseFloat(document.getElementById('amountInput').value) || 0;
+    if (selectedType !== 'expense') { alert.style.display = 'none'; return; }
+    const status = Storage.getBudgets()[selectedCategory];
+    if (!status) { alert.style.display = 'none'; return; }
+    const result = Storage.checkBudgetAlert(selectedCategory, amount);
+    if (!result) {
+      const now = new Date();
+      const spent = Storage.getMonthlyCategoryBreakdown(now.getFullYear(), now.getMonth());
+      const used = spent[selectedCategory] || 0;
+      const limit = Storage.getBudgets()[selectedCategory];
+      const pct = Math.round((used / limit) * 100);
+      alert.style.display = 'block';
+      alert.style.background = 'rgba(79,140,255,0.08)';
+      alert.style.borderColor = 'rgba(79,140,255,0.25)';
+      alert.style.color = 'var(--accent)';
+      alert.innerHTML = `📊 Budget for <strong>${selectedCategory}</strong>: <strong>₹${used.toLocaleString('en-IN')}</strong> used of <strong>₹${limit.toLocaleString('en-IN')}</strong> (${pct}% used this month)`;
+    } else if (result.type === 'exceeded') {
+      alert.style.display = 'block';
+      alert.style.background = 'rgba(255,107,107,0.1)';
+      alert.style.borderColor = 'rgba(255,107,107,0.35)';
+      alert.style.color = 'var(--accent4)';
+      alert.innerHTML = `🚨 <strong>Budget Exceeded!</strong> Adding this will take your ${selectedCategory} spend to <strong>₹${result.newTotal.toLocaleString('en-IN')}</strong> — that's ${result.pct}% of your ₹${result.limit.toLocaleString('en-IN')} budget.`;
+    } else {
+      alert.style.display = 'block';
+      alert.style.background = 'rgba(255,209,102,0.08)';
+      alert.style.borderColor = 'rgba(255,209,102,0.3)';
+      alert.style.color = 'var(--accent5)';
+      alert.innerHTML = `⚠️ <strong>Near Budget Limit!</strong> This will bring ${selectedCategory} to ${result.pct}% of your ₹${result.limit.toLocaleString('en-IN')} monthly budget.`;
+    }
+  }
+
+  function updateSidebar() {
+    document.getElementById('sideBalance').textContent = App.formatCurrency(Storage.getBalance());
+    document.getElementById('sideIncome').textContent = App.formatCurrency(Storage.getTotalIncome());
+    document.getElementById('sideExpense').textContent = App.formatCurrency(Storage.getTotalExpenses());
+    document.getElementById('sideSavings').textContent = App.formatCurrency(Storage.getTotalSavings());
+    document.getElementById('sideCount').textContent = Storage.getRecords().length;
+  }
+
+  function submitEntry() {
+    const amount = parseFloat(document.getElementById('amountInput').value);
+    const desc = document.getElementById('descInput').value.trim();
+    const note = document.getElementById('noteInput').value.trim();
+
+    if (!amount || amount <= 0) {
+      App.toast('Please enter a valid amount', 'error'); return;
+    }
+
+    Storage.addRecord({ type: selectedType, amount, description: desc || selectedCategory, category: selectedCategory, note });
+
+    // Reset
+    document.getElementById('amountInput').value = '';
+    document.getElementById('descInput').value = '';
+    document.getElementById('noteInput').value = '';
+
+    updateSidebar();
+    App.toast(`${selectedType === 'income' ? '💰 Income' : selectedType === 'expense' ? '💸 Expense' : '🏦 Saving'} of ${App.formatCurrency(amount)} recorded!`, 'success');
+  }
+
+  renderCategories('income');
+  updateSidebar();
+</script>
+</body>
+</html>

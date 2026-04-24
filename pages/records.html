@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PocketMoney — Records</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* Filters */
+    .filters-bar {
+      display: flex; align-items: center; gap: 12px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      margin-bottom: 24px;
+    }
+
+    .search-wrap {
+      flex: 1; min-width: 200px;
+      position: relative;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      padding: 10px 14px 10px 40px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 14px;
+      font-family: var(--font-body);
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .search-wrap input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79,140,255,0.1);
+    }
+
+    .search-wrap::before {
+      content: '🔍';
+      position: absolute; left: 12px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    .filter-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .filter-chip {
+      padding: 8px 16px;
+      border-radius: 100px;
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg3);
+      color: var(--text2);
+      transition: var(--transition);
+    }
+
+    .filter-chip:hover {
+      background: var(--card2);
+      border-color: var(--border2);
+      color: var(--text);
+    }
+
+    .filter-chip.active-all    { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); color: var(--text); }
+    .filter-chip.active-income  { background: rgba(0,212,170,0.12); border-color: rgba(0,212,170,0.3); color: var(--accent3); }
+    .filter-chip.active-expense { background: rgba(255,107,107,0.12); border-color: rgba(255,107,107,0.3); color: var(--accent4); }
+    .filter-chip.active-saving  { background: rgba(79,140,255,0.12); border-color: rgba(79,140,255,0.3); color: var(--accent); }
+
+    /* Table */
+    .records-table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .records-table-header {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr auto;
+      padding: 14px 20px;
+      background: var(--bg3);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--text3);
+    }
+
+    .record-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr auto;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      transition: var(--transition);
+      cursor: default;
+      position: relative;
+    }
+
+    .record-row:last-child { border-bottom: none; }
+
+    .record-row::before {
+      content: '';
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: 0;
+      transition: var(--transition);
+    }
+
+    .record-row.income::before  { background: var(--accent3); }
+    .record-row.expense::before { background: var(--accent4); }
+    .record-row.saving::before  { background: var(--accent); }
+
+    .record-row:hover {
+      background: var(--bg3);
+    }
+
+    .record-row:hover::before { width: 3px; }
+
+    .record-desc-wrap {
+      display: flex; align-items: center; gap: 12px;
+    }
+
+    .record-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .record-icon.income  { background: rgba(0,212,170,0.1); }
+    .record-icon.expense { background: rgba(255,107,107,0.1); }
+    .record-icon.saving  { background: rgba(79,140,255,0.1); }
+
+    .record-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .record-cat {
+      font-size: 11.5px;
+      color: var(--text3);
+      margin-top: 2px;
+      text-transform: capitalize;
+    }
+
+    .record-date { font-size: 13px; color: var(--text2); }
+    .record-time { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+    .record-amount {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .record-amount.income  { color: var(--accent3); }
+    .record-amount.expense { color: var(--accent4); }
+    .record-amount.saving  { color: var(--accent); }
+
+    .record-delete {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      transition: var(--transition);
+      opacity: 0;
+      color: var(--text2);
+    }
+
+    .record-row:hover .record-delete { opacity: 1; }
+
+    .record-delete:hover {
+      background: rgba(255,107,107,0.1);
+      border-color: rgba(255,107,107,0.3);
+      color: var(--accent4);
+    }
+
+    /* Summary strip */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .strip-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      transition: var(--transition);
+    }
+
+    .strip-item:hover {
+      border-color: var(--border2);
+      transform: translateY(-2px);
+    }
+
+    .strip-label {
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 5px;
+    }
+
+    .strip-value {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--bg3);
+    }
+
+    .pagination-info {
+      font-size: 13px;
+      color: var(--text3);
+    }
+
+    .pagination-btns {
+      display: flex; gap: 6px;
+    }
+
+    .page-btn {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      font-size: 13px;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .page-btn:hover, .page-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .page-btn:disabled:hover { background: var(--card2); border-color: var(--border); color: var(--text2); }
+
+    @media (max-width: 768px) {
+      .records-table-header { grid-template-columns: 1fr auto; }
+      .records-table-header > *:not(:first-child):not(:last-child) { display: none; }
+      .record-row { grid-template-columns: 1fr auto; }
+      .record-row > *:not(:first-child):not(:last-child) { display: none; }
+      .summary-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nav-brand" href="../index.html">
+    <div class="nav-brand-icon">💸</div>
+    <span class="nav-brand-name">MONEY PLANNER</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html"><span class="nav-icon">🏠</span><span>Home</span></a></li>
+    <li><a href="insert.html"><span class="nav-icon">➕</span><span>Add Money</span></a></li>
+    <li><a href="records.html"><span class="nav-icon">📋</span><span>Records</span></a></li>
+  </ul>
+</nav>
+
+<div class="page-container">
+  <div class="page-header animate-fadeup">
+    <div class="page-tag">📋 Records</div>
+    <h1 class="page-title">Transaction <span>History</span></h1>
+    <p class="page-subtitle">Browse, search and manage all your money movements.</p>
+  </div>
+
+  <!-- Summary Strip -->
+  <div class="summary-strip animate-fadeup delay-1">
+    <div class="strip-item">
+      <div class="strip-label">Balance</div>
+      <div class="strip-value" id="stripBalance">₹0</div>
+    </div>
+    <div class="strip-item">
+      <div class="strip-label">Income</div>
+      <div class="strip-value" style="color:var(--accent3)" id="stripIncome">₹0</div>
+    </div>
+    <div class="strip-item">
+      <div class="strip-label">Spent</div>
+      <div class="strip-value" style="color:var(--accent4)" id="stripExpense">₹0</div>
+    </div>
+    <div class="strip-item">
+      <div class="strip-label">Entries</div>
+      <div class="strip-value" id="stripCount">0</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-bar animate-fadeup delay-2">
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Search transactions..." oninput="applyFilters()">
+    </div>
+    <div class="filter-chips">
+      <div class="filter-chip active-all" data-filter="all" onclick="setFilter(this,'all')">All</div>
+      <div class="filter-chip" data-filter="income" onclick="setFilter(this,'income')">💰 Income</div>
+      <div class="filter-chip" data-filter="expense" onclick="setFilter(this,'expense')">💸 Expense</div>
+      <div class="filter-chip" data-filter="saving" onclick="setFilter(this,'saving')">🏦 Saving</div>
+    </div>
+    <button class="btn btn-danger btn-sm" onclick="clearAll()" id="clearBtn" style="display:none">🗑️ Clear All</button>
+  </div>
+
+  <!-- Table -->
+  <div class="records-table-wrap animate-fadeup delay-3">
+    <div class="records-table-header">
+      <div>Transaction</div>
+      <div>Date</div>
+      <div>Category</div>
+      <div>Amount</div>
+      <div></div>
+    </div>
+    <div id="recordsList"></div>
+    <div class="pagination" id="paginationBar" style="display:none">
+      <div class="pagination-info" id="paginationInfo"></div>
+      <div class="pagination-btns" id="paginationBtns"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="../js/storage.js"></script>
+<script src="../js/app.js"></script>
+<script>
+  const PER_PAGE = 10;
+  let currentFilter = 'all';
+  let currentPage = 1;
+  let filtered = [];
+
+  function updateStrip() {
+    document.getElementById('stripBalance').textContent = App.formatCurrency(Storage.getBalance());
+    document.getElementById('stripIncome').textContent = App.formatCurrency(Storage.getTotalIncome());
+    document.getElementById('stripExpense').textContent = App.formatCurrency(Storage.getTotalExpenses());
+    document.getElementById('stripCount').textContent = Storage.getRecords().length;
+  }
+
+  function setFilter(el, filter) {
+    document.querySelectorAll('.filter-chip').forEach(c => {
+      c.className = 'filter-chip';
+    });
+    el.classList.add('active-' + filter);
+    currentFilter = filter;
+    currentPage = 1;
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const all = Storage.getRecords();
+    filtered = all.filter(r => {
+      const matchType = currentFilter === 'all' || r.type === currentFilter;
+      const matchQuery = !q || (r.description || '').toLowerCase().includes(q)
+                           || r.category.toLowerCase().includes(q);
+      return matchType && matchQuery;
+    });
+    document.getElementById('clearBtn').style.display = all.length > 0 ? '' : 'none';
+    renderRecords();
+  }
+
+  function renderRecords() {
+    const list = document.getElementById('recordsList');
+    const totalPages = Math.ceil(filtered.length / PER_PAGE);
+    currentPage = Math.min(currentPage, Math.max(1, totalPages));
+    const page = filtered.slice((currentPage-1)*PER_PAGE, currentPage*PER_PAGE);
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="empty-state">
+        <div class="empty-state-icon">🔍</div>
+        <div class="empty-state-title">No records found</div>
+        <div class="empty-state-text">Try a different search or add some transactions first</div>
+      </div>`;
+      document.getElementById('paginationBar').style.display = 'none';
+      return;
+    }
+
+    list.innerHTML = page.map(r => `
+      <div class="record-row ${r.type}">
+        <div class="record-desc-wrap">
+          <div class="record-icon ${r.type}">${App.getCategoryIcon(r.category)}</div>
+          <div>
+            <div class="record-name">${r.description || r.category}</div>
+            <div class="record-cat">${r.category}${r.note ? ' · '+r.note : ''}</div>
+          </div>
+        </div>
+        <div>
+          <div class="record-date">${App.formatDate(r.date)}</div>
+          <div class="record-time">${App.formatTime(r.date)}</div>
+        </div>
+        <div><span class="badge badge-${r.type}">${r.type}</span></div>
+        <div class="record-amount ${r.type}">
+          ${r.type === 'expense' ? '−' : '+'}${App.formatCurrency(r.amount)}
+        </div>
+        <button class="record-delete" onclick="deleteRecord(${r.id})" title="Delete">🗑️</button>
+      </div>
+    `).join('');
+
+    // Pagination
+    const bar = document.getElementById('paginationBar');
+    const info = document.getElementById('paginationInfo');
+    const btns = document.getElementById('paginationBtns');
+
+    if (totalPages <= 1) { bar.style.display = 'none'; return; }
+    bar.style.display = 'flex';
+    const start = (currentPage-1)*PER_PAGE+1;
+    const end = Math.min(currentPage*PER_PAGE, filtered.length);
+    info.textContent = `Showing ${start}–${end} of ${filtered.length}`;
+
+    let html = `<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+    for (let i=1;i<=totalPages;i++) {
+      html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+    }
+    html += `<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>›</button>`;
+    btns.innerHTML = html;
+  }
+
+  function goPage(p) { currentPage = p; renderRecords(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+  function deleteRecord(id) {
+    Storage.deleteRecord(id);
+    updateStrip();
+    applyFilters();
+    App.toast('Transaction deleted', 'info');
+  }
+
+  function clearAll() {
+    if (!confirm('Delete ALL transactions? This cannot be undone.')) return;
+    localStorage.removeItem('pma_records');
+    updateStrip();
+    applyFilters();
+    App.toast('All records cleared', 'info');
+  }
+
+  updateStrip();
+  applyFilters();
+</script>
+</body>
+</html>

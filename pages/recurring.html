@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PocketMoney — Recurring</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .recurring-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* Recurring Card */
+    .rec-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .rec-card::before {
+      content: '';
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: 4px;
+      border-radius: 0 4px 4px 0;
+      transition: var(--transition);
+    }
+
+    .rec-card.income::before  { background: var(--accent3); }
+    .rec-card.expense::before { background: var(--accent4); }
+    .rec-card.saving::before  { background: var(--accent); }
+
+    .rec-card:hover {
+      border-color: var(--border2);
+      transform: translateX(4px);
+      background: var(--card2);
+    }
+
+    .rec-icon {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .rec-icon.income  { background: rgba(0,212,170,0.12); }
+    .rec-icon.expense { background: rgba(255,107,107,0.12); }
+    .rec-icon.saving  { background: rgba(79,140,255,0.12); }
+
+    .rec-info { flex: 1; min-width: 0; }
+
+    .rec-name {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rec-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .rec-freq {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px;
+      border-radius: 100px;
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      text-transform: capitalize;
+    }
+
+    .rec-freq.daily   { background: rgba(79,140,255,0.12); color: var(--accent); }
+    .rec-freq.weekly  { background: rgba(124,92,252,0.12); color: var(--accent2); }
+    .rec-freq.monthly { background: rgba(0,212,170,0.12); color: var(--accent3); }
+
+    .rec-last {
+      font-size: 12px;
+      color: var(--text3);
+    }
+
+    .rec-amount {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+
+    .rec-amount.income  { color: var(--accent3); }
+    .rec-amount.expense { color: var(--accent4); }
+    .rec-amount.saving  { color: var(--accent); }
+
+    .rec-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+    /* Add form */
+    .add-rec-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      margin-bottom: 22px;
+    }
+
+    .add-rec-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 20px;
+    }
+
+    .type-row {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .type-mini {
+      padding: 12px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      text-align: center;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text2);
+      transition: var(--transition);
+    }
+
+    .type-mini:hover { background: var(--card2); }
+    .type-mini.active-income  { background: rgba(0,212,170,0.1); border-color: rgba(0,212,170,0.3); color: var(--accent3); }
+    .type-mini.active-expense { background: rgba(255,107,107,0.1); border-color: rgba(255,107,107,0.3); color: var(--accent4); }
+    .type-mini.active-saving  { background: rgba(79,140,255,0.1); border-color: rgba(79,140,255,0.3); color: var(--accent); }
+
+    /* Side panel */
+    .rec-side { display: flex; flex-direction: column; gap: 18px; }
+
+    .rec-summary {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+
+    .next-run-card {
+      background: linear-gradient(135deg, rgba(79,140,255,0.1), rgba(124,92,252,0.08));
+      border: 1px solid rgba(79,140,255,0.2);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      text-align: center;
+    }
+
+    .next-run-label {
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .next-run-time {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .next-run-sub { font-size: 13px; color: var(--text2); }
+
+    .run-now-btn {
+      width: 100%;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .recurring-layout { grid-template-columns: 1fr; }
+      .rec-card { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nav-brand" href="../index.html">
+    <div class="nav-brand-icon">💸</div>
+    <span class="nav-brand-name">MONEY PLANNER</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html"><span class="nav-icon">🏠</span><span>Home</span></a></li>
+    <li><a href="savings.html"><span class="nav-icon">🏦</span><span>Savings</span></a></li>
+    <li><a href="budget.html"><span class="nav-icon">🎯</span><span>Budget</span></a></li>
+    <li><a href="recurring.html"><span class="nav-icon">🔄</span><span>Recurring</span></a></li>
+    <li><a href="report.html"><span class="nav-icon">📊</span><span>Report</span></a></li>
+  </ul>
+</nav>
+
+<div class="page-container">
+  <div class="page-header animate-fadeup">
+    <div class="page-tag">🔄 Recurring</div>
+    <h1 class="page-title">Auto <span>Recurring</span> Transactions</h1>
+    <p class="page-subtitle">Set up salary, rent, subscriptions — they log themselves automatically.</p>
+  </div>
+
+  <div class="recurring-layout">
+    <div>
+      <!-- Add Form -->
+      <div class="add-rec-section animate-fadeup delay-1">
+        <div class="add-rec-title">➕ Add Recurring Entry</div>
+
+        <div class="type-row">
+          <div class="type-mini active-income" data-type="income" onclick="selectRecType(this)">💰 Income</div>
+          <div class="type-mini" data-type="expense" onclick="selectRecType(this)">💸 Expense</div>
+          <div class="type-mini" data-type="saving" onclick="selectRecType(this)">🏦 Saving</div>
+        </div>
+
+        <div class="grid-2" style="gap:16px">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Description</label>
+            <div class="form-control-icon">
+              <span class="icon">✏️</span>
+              <input type="text" class="form-control" id="recDesc" placeholder="e.g. Monthly Salary">
+            </div>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Amount (₹)</label>
+            <div class="form-control-icon">
+              <span class="icon">💰</span>
+              <input type="number" class="form-control" id="recAmount" placeholder="0">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:16px;margin-top:16px">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Frequency</label>
+            <select class="form-control" id="recFrequency">
+              <option value="monthly">📅 Monthly</option>
+              <option value="weekly">📆 Weekly</option>
+              <option value="daily">🗓️ Daily</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0" id="dayGroup">
+            <label class="form-label">Day of Month</label>
+            <div class="form-control-icon">
+              <span class="icon">📅</span>
+              <input type="number" class="form-control" id="recDay" placeholder="1" min="1" max="28" value="1">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:16px;margin-top:16px">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Category</label>
+            <select class="form-control" id="recCategory">
+              <option value="salary">💰 Salary</option>
+              <option value="freelance">💻 Freelance</option>
+              <option value="bills">⚡ Bills</option>
+              <option value="food">🍔 Food</option>
+              <option value="transport">🚌 Transport</option>
+              <option value="entertainment">🎮 Entertainment</option>
+              <option value="health">💊 Health</option>
+              <option value="savings">🏦 Savings</option>
+              <option value="investment">📈 Investment</option>
+              <option value="other">📦 Other</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:flex-end">
+            <button class="btn btn-primary" style="width:100%;height:48px" onclick="addRecurring()">🔄 Add Recurring</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recurring List -->
+      <div style="display:flex;flex-direction:column;gap:12px" id="recurringList" class="animate-fadeup delay-2"></div>
+    </div>
+
+    <!-- Side -->
+    <div class="rec-side animate-fadeup delay-2">
+      <div class="next-run-card">
+        <div class="next-run-label">⏰ Auto-Processing</div>
+        <div class="next-run-time" id="nextRunTime">On App Open</div>
+        <div class="next-run-sub">Recurring entries run automatically when you open the app</div>
+        <button class="btn btn-primary run-now-btn" onclick="runNow()">▶ Run Now Manually</button>
+      </div>
+
+      <div class="rec-summary">
+        <div style="font-family:var(--font-display);font-size:17px;font-weight:700;margin-bottom:16px">📊 Summary</div>
+        <div id="recSummary"></div>
+      </div>
+
+      <div style="background:rgba(255,209,102,0.07);border:1px solid rgba(255,209,102,0.2);border-radius:var(--radius-lg);padding:20px">
+        <div style="font-family:var(--font-ui);font-size:12px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--accent5);margin-bottom:12px">💡 How It Works</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.7">
+          Each time you open the app, it checks if any recurring entry is due. If it is, the transaction is automatically added to your records. Monthly entries run once per month on your chosen day.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="../js/storage.js"></script>
+<script src="../js/app.js"></script>
+<script>
+  let recType = 'income';
+
+  function selectRecType(el) {
+    document.querySelectorAll('.type-mini').forEach(b => {
+      b.className = 'type-mini';
+    });
+    el.classList.add('active-' + el.dataset.type);
+    recType = el.dataset.type;
+    // Update category options
+    const cat = document.getElementById('recCategory');
+    if (recType === 'income') {
+      cat.innerHTML = `<option value="salary">💰 Salary</option><option value="freelance">💻 Freelance</option><option value="gift">🎁 Gift</option><option value="bonus">🏆 Bonus</option>`;
+    } else if (recType === 'expense') {
+      cat.innerHTML = `<option value="bills">⚡ Bills</option><option value="food">🍔 Food</option><option value="transport">🚌 Transport</option><option value="entertainment">🎮 Entertainment</option><option value="health">💊 Health</option><option value="other">📦 Other</option>`;
+    } else {
+      cat.innerHTML = `<option value="savings">🏦 Savings</option><option value="investment">📈 Investment</option>`;
+    }
+  }
+
+  document.getElementById('recFrequency').addEventListener('change', function() {
+    document.getElementById('dayGroup').style.display = this.value === 'monthly' ? '' : 'none';
+  });
+
+  function addRecurring() {
+    const desc = document.getElementById('recDesc').value.trim();
+    const amount = parseFloat(document.getElementById('recAmount').value);
+    const frequency = document.getElementById('recFrequency').value;
+    const category = document.getElementById('recCategory').value;
+    const dayOfMonth = parseInt(document.getElementById('recDay').value) || 1;
+
+    if (!desc) { App.toast('Enter a description', 'error'); return; }
+    if (!amount || amount <= 0) { App.toast('Enter a valid amount', 'error'); return; }
+
+    Storage.addRecurring({ type: recType, description: desc, amount, frequency, category, dayOfMonth });
+    renderRecurring();
+    App.toast(`Recurring "${desc}" added — will auto-log ${frequency}`, 'success');
+    document.getElementById('recDesc').value = '';
+    document.getElementById('recAmount').value = '';
+  }
+
+  function deleteRecurring(id) {
+    Storage.deleteRecurring(id);
+    renderRecurring();
+    App.toast('Recurring entry removed', 'info');
+  }
+
+  function runNow() {
+    const logged = Storage.processRecurring();
+    if (logged.length === 0) {
+      App.toast('No entries due right now', 'info');
+    } else {
+      App.toast(`✅ Auto-logged ${logged.length} transaction${logged.length > 1 ? 's' : ''}!`, 'success');
+    }
+    renderRecurring();
+    renderSummary();
+  }
+
+  function renderRecurring() {
+    const list = document.getElementById('recurringList');
+    const items = Storage.getRecurring();
+
+    if (items.length === 0) {
+      list.innerHTML = `<div class="empty-state">
+        <div class="empty-state-icon">🔄</div>
+        <div class="empty-state-title">No recurring entries yet</div>
+        <div class="empty-state-text">Add your salary, rent or any regular transaction</div>
+      </div>`;
+      return;
+    }
+
+    list.innerHTML = items.map(r => `
+      <div class="rec-card ${r.type}">
+        <div class="rec-icon ${r.type}">${App.getCategoryIcon(r.category)}</div>
+        <div class="rec-info">
+          <div class="rec-name">${r.description}</div>
+          <div class="rec-meta">
+            <span class="rec-freq ${r.frequency}">🔄 ${r.frequency}</span>
+            ${r.frequency === 'monthly' ? `<span class="rec-last">Day ${r.dayOfMonth} of each month</span>` : ''}
+            ${r.lastRun ? `<span class="rec-last">Last: ${App.formatDate(r.lastRun)}</span>` : '<span class="rec-last">Not run yet</span>'}
+          </div>
+        </div>
+        <div class="rec-amount ${r.type}">
+          ${r.type === 'expense' ? '−' : '+'}${App.formatCurrency(r.amount)}
+        </div>
+        <div class="rec-actions">
+          <button class="btn btn-outline btn-sm" style="color:var(--accent4)" onclick="deleteRecurring(${r.id})">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderSummary() {
+    const items = Storage.getRecurring();
+    const monthly = items.filter(r => r.frequency === 'monthly');
+    const weekly  = items.filter(r => r.frequency === 'weekly');
+    const daily   = items.filter(r => r.frequency === 'daily');
+    const totalMonthlyIn  = monthly.filter(r=>r.type==='income').reduce((s,r)=>s+r.amount,0);
+    const totalMonthlyOut = monthly.filter(r=>r.type==='expense').reduce((s,r)=>s+r.amount,0);
+
+    document.getElementById('recSummary').innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:13px;color:var(--text2)">📅 Monthly entries</span>
+          <span style="font-family:var(--font-display);font-weight:600">${monthly.length}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:13px;color:var(--text2)">📆 Weekly entries</span>
+          <span style="font-family:var(--font-display);font-weight:600">${weekly.length}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:13px;color:var(--text2)">💰 Monthly auto-income</span>
+          <span style="font-family:var(--font-display);font-weight:600;color:var(--accent3)">${App.formatCurrency(totalMonthlyIn)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0">
+          <span style="font-size:13px;color:var(--text2)">💸 Monthly auto-expense</span>
+          <span style="font-family:var(--font-display);font-weight:600;color:var(--accent4)">${App.formatCurrency(totalMonthlyOut)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  // Auto-process on page load
+  const autoLogged = Storage.processRecurring();
+  if (autoLogged.length > 0) {
+    setTimeout(() => App.toast(`🔄 Auto-logged ${autoLogged.length} recurring transaction${autoLogged.length>1?'s':''}!`, 'success'), 500);
+  }
+
+  renderRecurring();
+  renderSummary();
+</script>
+</body>
+</html>
